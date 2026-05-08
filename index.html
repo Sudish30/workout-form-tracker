@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FormCoach</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- Load API key from localStorage before any ES modules run -->
+  <script>
+    (function () {
+      const k = localStorage.getItem('formcoach_api_key');
+      if (k) window.ANTHROPIC_API_KEY = k;
+    })();
+  </script>
+</head>
+<body>
+
+  <!-- ═══════════════════════════════════════════════════════
+       SETTINGS PANEL  (shared across all screens, slides in from right)
+  ════════════════════════════════════════════════════════ -->
+  <div id="settings-overlay" aria-hidden="true"></div>
+
+  <aside id="settings-panel" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="settings-header">
+      <span class="settings-title">Settings</span>
+      <button id="settings-close-btn" class="icon-btn" aria-label="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+          <path d="M18 6L6 18M6 6l12 12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </button>
+    </div>
+    <div class="settings-body">
+      <label class="settings-label" for="api-key-input">Anthropic API Key</label>
+      <div class="api-key-field">
+        <input id="api-key-input" type="password" placeholder="sk-ant-api03-…"
+               autocomplete="off" spellcheck="false"/>
+        <button id="api-key-toggle" class="icon-btn api-eye-btn" aria-label="Toggle key visibility">
+          <svg viewBox="0 0 24 24" fill="none" width="17" height="17">
+            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"
+                  stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
+      </div>
+      <p class="settings-hint">
+        Stored locally in your browser only. Never leaves your device
+        except when calling Anthropic's API directly.
+      </p>
+      <button id="api-key-save-btn" class="save-btn">Save Key</button>
+    </div>
+  </aside>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN 1 — LANDING  (/)
+  ════════════════════════════════════════════════════════ -->
+  <section id="screen-landing" class="screen">
+    <div class="landing-wrap">
+
+      <div class="landing-logo">
+        <svg class="logo-icon logo-icon--lg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <span class="landing-brand">FormCoach</span>
+      </div>
+
+      <h1 class="landing-headline">Train smarter.<br>Fix your form.</h1>
+      <p class="landing-sub">
+        Real-time AI coaching that analyzes your reps and corrects your form as you train.
+      </p>
+
+      <button id="landing-cta" class="btn-primary btn-lg">Start Training</button>
+
+      <div class="feature-cards">
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22" aria-hidden="true">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">AI Form Analysis</h3>
+          <p class="feature-desc">Claude Vision analyzes your posture and gives instant coaching cues</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/>
+              <path d="M8 12l3 3 5-5" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Rep Counting</h3>
+          <p class="feature-desc">Only counts reps with perfect form so every rep earns its place</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">
+            <svg viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="5" r="2" stroke="currentColor" stroke-width="2"/>
+              <path d="M12 7v6M9 10h6M10 13l-2 4M14 13l2 4"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <h3 class="feature-title">Live Skeleton Tracking</h3>
+          <p class="feature-desc">MediaPipe detects 33 body landmarks at 60fps in real time</p>
+        </div>
+      </div>
+
+      <p class="landing-powered">Powered by MediaPipe + Claude Vision</p>
+    </div>
+  </section>
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN 2 — DASHBOARD  (/dashboard)
+  ════════════════════════════════════════════════════════ -->
+  <section id="screen-dashboard" class="screen">
+
+    <header class="screen-header">
+      <div class="topbar-left">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <div class="topbar-titles">
+          <h1>FormCoach</h1>
+          <p class="topbar-sub">AI-powered rep coaching</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="dash-back-btn" class="back-link">&#8592; Back</button>
+        <button id="dash-settings-btn" class="icon-btn" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65
+                     1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65
+                     1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0
+                     1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0
+                     0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65
+                     1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65
+                     1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4
+                     0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2
+                     2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0
+                     0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="screen-body">
+
+      <div class="dash-heading">
+        <h2 class="dash-title">Choose your exercise</h2>
+        <p class="dash-sub">Select an exercise to start tracking your form</p>
+      </div>
+
+      <div class="dash-ex-grid" id="dash-ex-grid">
+
+        <button class="dash-ex-card" data-exercise="tricep_pushdown">
+          <div class="dash-ex-header">
+            <span class="dash-ex-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <line x1="4"  y1="5"  x2="20" y2="5"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="12" y1="5"  x2="12" y2="15" stroke="currentColor" stroke-width="1.8"/>
+                <polyline points="8,11 12,17 16,11" stroke="currentColor" stroke-width="2"
+                          stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+              </svg>
+            </span>
+            <div class="dash-ex-best-badge" id="dash-best-tricep_pushdown">
+              <span class="best-label">Best</span>
+              <span class="best-val">--</span>
+            </div>
+          </div>
+          <span class="dash-ex-name">Tricep Pushdown</span>
+          <span class="dash-ex-desc">Elbow extension drill</span>
+        </button>
+
+        <button class="dash-ex-card" data-exercise="hammer_curls">
+          <div class="dash-ex-header">
+            <span class="dash-ex-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <rect x="2"  y="10" width="3" height="4" rx="1" fill="currentColor"/>
+                <rect x="19" y="10" width="3" height="4" rx="1" fill="currentColor"/>
+                <rect x="5"  y="8"  width="3" height="8" rx="1.5" fill="currentColor"/>
+                <rect x="16" y="8"  width="3" height="8" rx="1.5" fill="currentColor"/>
+                <rect x="8"  y="11" width="8" height="2" rx="1" fill="currentColor"/>
+              </svg>
+            </span>
+            <div class="dash-ex-best-badge" id="dash-best-hammer_curls">
+              <span class="best-label">Best</span>
+              <span class="best-val">--</span>
+            </div>
+          </div>
+          <span class="dash-ex-name">Hammer Curls</span>
+          <span class="dash-ex-desc">Neutral grip curl</span>
+        </button>
+
+        <button class="dash-ex-card" data-exercise="tricep_dips">
+          <div class="dash-ex-header">
+            <span class="dash-ex-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <line x1="6"  y1="5"  x2="6"  y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="18" y1="5"  x2="18" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="3"  y1="7"  x2="9"  y2="7"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <line x1="15" y1="7"  x2="21" y2="7"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <div class="dash-ex-best-badge" id="dash-best-tricep_dips">
+              <span class="best-label">Best</span>
+              <span class="best-val">--</span>
+            </div>
+          </div>
+          <span class="dash-ex-name">Tricep Dips</span>
+          <span class="dash-ex-desc">Bodyweight lockout</span>
+        </button>
+
+        <button class="dash-ex-card" data-exercise="tricep_kickback">
+          <div class="dash-ex-header">
+            <span class="dash-ex-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M5 12h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                <path d="M13 8l4 4-4 4" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="4" cy="12" r="2" fill="currentColor" opacity="0.5"/>
+              </svg>
+            </span>
+            <div class="dash-ex-best-badge" id="dash-best-tricep_kickback">
+              <span class="best-label">Best</span>
+              <span class="best-val">--</span>
+            </div>
+          </div>
+          <span class="dash-ex-name">Tricep Kickback</span>
+          <span class="dash-ex-desc">Hinge and extend</span>
+        </button>
+
+      </div><!-- /dash-ex-grid -->
+
+      <!-- Mode picker — hidden until an exercise is selected -->
+      <div id="mode-picker" class="mode-picker" style="display:none">
+        <p class="mode-picker-label">Choose your training mode</p>
+        <div class="mode-btns">
+          <button id="mode-live-btn" class="mode-btn mode-btn--live">
+            <svg class="mode-btn-icon" viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M10 8l6 4-6 4V8z" fill="currentColor"/>
+            </svg>
+            <span class="mode-btn-title">Live Coaching</span>
+            <span class="mode-btn-desc">Real-time feedback<br>as you move</span>
+          </button>
+          <button id="mode-record-btn" class="mode-btn mode-btn--record">
+            <svg class="mode-btn-icon" viewBox="0 0 24 24" fill="none" width="22" height="22" aria-hidden="true">
+              <circle cx="12" cy="12" r="5" fill="#EF4444"/>
+              <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.8"/>
+            </svg>
+            <span class="mode-btn-title">Record &amp; Review</span>
+            <span class="mode-btn-desc">Record your set, get<br>full AI analysis after</span>
+          </button>
+        </div>
+      </div>
+
+      <section class="recent-section">
+        <h3 class="section-title">Recent Sessions</h3>
+        <div id="recent-sessions-list" class="recent-list">
+          <p class="empty-state">No sessions yet</p>
+        </div>
+      </section>
+
+    </div><!-- /screen-body -->
+  </section><!-- /screen-dashboard -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN 3 — SESSION  (/session)
+       Contains original UI with all preserved IDs / class names
+  ════════════════════════════════════════════════════════ -->
+  <section id="screen-session" class="screen">
+
+    <!-- Top bar — app.js and pose.js use: #pose-badge, #settings-btn -->
+    <header id="topbar">
+      <div class="topbar-left">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <div class="topbar-titles">
+          <h1>FormCoach</h1>
+          <p class="topbar-sub">AI-powered rep coaching</p>
+        </div>
+        <div id="mode-badge" class="mode-badge" data-mode="live" aria-label="Training mode">
+          <span class="mode-badge-text">Live Coaching</span>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <!-- Updated by pose.js via setBadge(): data-state="off"|"detecting"|"found"|"lost" -->
+        <div id="pose-badge" class="status-badge" data-state="off">
+          <span class="badge-dot"></span>
+          <span class="badge-label">Camera off</span>
+        </div>
+        <button id="end-session-btn" class="btn-end-session">End Session</button>
+        <button id="settings-btn" class="icon-btn" aria-label="Open settings">
+          <svg viewBox="0 0 24 24" fill="none" width="18" height="18">
+            <circle cx="12" cy="12" r="3" stroke="currentColor" stroke-width="1.8"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65
+                     1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65
+                     1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0
+                     1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0
+                     0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65
+                     1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65
+                     1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4
+                     0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2
+                     2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0
+                     0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"
+                  stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Exercise selector — app.js toggles .active on click -->
+    <nav id="exercise-nav" aria-label="Select exercise">
+
+      <button class="ex-btn active" data-exercise="tricep_pushdown">
+        <span class="ex-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <line x1="4"  y1="5"  x2="20" y2="5"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="12" y1="5"  x2="12" y2="15" stroke="currentColor" stroke-width="1.8"/>
+            <polyline points="8,11 12,17 16,11" stroke="currentColor" stroke-width="2"
+                      stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+          </svg>
+        </span>
+        <span class="ex-name">Tricep Pushdown</span>
+        <span class="ex-desc">Elbow extension drill</span>
+      </button>
+
+      <button class="ex-btn" data-exercise="hammer_curls">
+        <span class="ex-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <rect x="2"  y="10" width="3" height="4" rx="1" fill="currentColor"/>
+            <rect x="19" y="10" width="3" height="4" rx="1" fill="currentColor"/>
+            <rect x="5"  y="8"  width="3" height="8" rx="1.5" fill="currentColor"/>
+            <rect x="16" y="8"  width="3" height="8" rx="1.5" fill="currentColor"/>
+            <rect x="8"  y="11" width="8" height="2" rx="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="ex-name">Hammer Curls</span>
+        <span class="ex-desc">Neutral grip curl</span>
+      </button>
+
+      <button class="ex-btn" data-exercise="tricep_dips">
+        <span class="ex-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <line x1="6"  y1="5"  x2="6"  y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="18" y1="5"  x2="18" y2="19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="3"  y1="7"  x2="9"  y2="7"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <line x1="15" y1="7"  x2="21" y2="7"  stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="ex-name">Tricep Dips</span>
+        <span class="ex-desc">Bodyweight lockout</span>
+      </button>
+
+      <button class="ex-btn" data-exercise="tricep_kickback">
+        <span class="ex-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M5 12h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            <path d="M13 8l4 4-4 4" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="4" cy="12" r="2" fill="currentColor" opacity="0.5"/>
+          </svg>
+        </span>
+        <span class="ex-name">Tricep Kickback</span>
+        <span class="ex-desc">Hinge and extend</span>
+      </button>
+
+    </nav>
+
+    <!-- Session stats bar -->
+    <div id="session-stats">
+      <div class="stat-item">
+        <span class="stat-value" id="stat-reps">0</span>
+        <span class="stat-label">Clean Reps</span>
+      </div>
+      <div class="stat-sep" aria-hidden="true"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-best-score">--</span>
+        <span class="stat-label">Best Score</span>
+      </div>
+      <div class="stat-sep" aria-hidden="true"></div>
+      <div class="stat-item">
+        <span class="stat-value" id="stat-streak">0</span>
+        <span class="stat-label">Current Streak</span>
+      </div>
+    </div>
+
+    <!-- Main layout — 65/35 split -->
+    <main>
+
+      <!-- Left: Camera (65%) -->
+      <section id="camera-panel">
+
+        <!-- Voice coaching controls -->
+        <div id="voice-controls" aria-label="Voice coaching controls">
+          <button id="voice-mute-btn" class="icon-btn voice-mute-btn" aria-label="Toggle voice coaching" aria-pressed="false">
+            <svg id="voice-icon-on" viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <svg id="voice-icon-off" viewBox="0 0 24 24" fill="none" width="16" height="16" aria-hidden="true" style="display:none">
+              <path d="M11 5L6 9H2v6h4l5 4V5z" fill="currentColor"/>
+              <line x1="23" y1="9" x2="17" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              <line x1="17" y1="9" x2="23" y2="15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <div class="voice-speed-group" role="group" aria-label="Voice speed">
+            <button class="voice-speed-btn" data-rate="0.8">Slow</button>
+            <button class="voice-speed-btn active" data-rate="1.0">Normal</button>
+            <button class="voice-speed-btn" data-rate="1.2">Fast</button>
+          </div>
+          <select id="voice-select" class="voice-select" aria-label="Select voice"></select>
+        </div>
+
+        <div id="video-wrapper">
+
+          <video id="webcam" autoplay playsinline muted></video>
+          <canvas id="pose-canvas"></canvas>
+
+          <!-- Pre-camera overlay; app.js sets display:none once stream starts -->
+          <div id="camera-overlay">
+            <svg class="overlay-logo-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                    stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round"
+                    fill="currentColor" fill-opacity="0.18"/>
+            </svg>
+            <span class="overlay-brand-name">FormCoach</span>
+            <p class="overlay-hint">Position yourself in <strong>side profile</strong></p>
+            <button id="start-camera-btn">Enable Camera</button>
+          </div>
+
+          <!-- Pose detected pill — bottom-left; shown when badge data-state="found" -->
+          <div id="pose-pill" class="pose-pill" data-visible="false" aria-live="polite">
+            <span class="pill-dot"></span>
+            <span class="pill-text">Pose detected</span>
+          </div>
+
+          <!-- Rep counter — bottom-right of video -->
+          <div id="rep-overlay" aria-live="polite">
+            <span id="rep-count">0</span>
+            <span class="rep-label">reps</span>
+          </div>
+
+          <!-- Setup guidance pill — shown only during idle phase -->
+          <div id="setup-guide" aria-live="polite"></div>
+
+          <!-- Rep feedback toast — slides down from top after each rep -->
+          <div id="rep-toast" role="status" aria-live="polite"></div>
+
+        </div><!-- /video-wrapper -->
+
+        <p class="camera-tip">
+          Works with dumbbell or cable machine. Position yourself in
+          <strong>side profile</strong> so your full arm is visible.
+        </p>
+      </section><!-- /camera-panel -->
+
+      <!-- Right: Stats (35%) -->
+      <section id="feedback-panel">
+
+        <!-- Card 1: Form Score -->
+        <div class="card" id="score-card">
+          <h2 class="card-title">Form Score</h2>
+          <div class="score-layout">
+            <div class="score-ring-wrapper">
+              <svg class="score-ring" viewBox="0 0 120 120" aria-hidden="true">
+                <circle class="ring-track" cx="60" cy="60" r="52"/>
+                <circle class="ring-fill"  cx="60" cy="60" r="52" style="--score: 0"/>
+              </svg>
+              <div class="score-center">
+                <span id="form-score">--</span>
+                <span class="score-denom">/100</span>
+              </div>
+            </div>
+            <div class="score-meta">
+              <p id="score-label" class="score-label-text">Get in position</p>
+            </div>
+          </div>
+        </div><!-- /score-card -->
+
+        <!-- Card 2: Form Checklist -->
+        <div class="card" id="cues-card">
+          <h2 class="card-title">Form Checklist</h2>
+          <ul id="cue-list" aria-label="Form cue checklist"></ul>
+        </div><!-- /cues-card -->
+
+        <!-- Card 3: AI Coaching -->
+        <div class="card" id="coaching-card">
+          <h2 class="card-title">
+            AI Coach
+            <svg class="card-title-icon" viewBox="0 0 24 24" fill="currentColor"
+                 width="13" height="13" aria-hidden="true">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+          </h2>
+          <div id="coaching-tip-text">
+            <p class="coaching-placeholder">
+              Complete a few reps and tap for personalized form analysis
+            </p>
+          </div>
+          <button id="get-coaching-btn" disabled>
+            <svg class="btn-icon" viewBox="0 0 24 24" fill="currentColor"
+                 width="14" height="14" aria-hidden="true">
+              <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+            </svg>
+            Get Coaching Feedback
+          </button>
+        </div><!-- /coaching-card -->
+
+        <!-- Record & Review panel — visible only in record mode -->
+        <div id="record-panel">
+          <div class="record-panel-inner">
+            <button id="record-btn" class="record-btn" aria-label="Start recording">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="28" height="28" aria-hidden="true">
+                <circle cx="12" cy="12" r="8"/>
+              </svg>
+            </button>
+            <span id="record-btn-label" class="record-btn-label">Start Recording</span>
+            <span id="record-timer" class="record-timer" aria-live="polite" style="display:none">0:00</span>
+            <p class="record-hint">Position yourself in side profile and perform your full set</p>
+          </div>
+        </div><!-- /record-panel -->
+
+      </section><!-- /feedback-panel -->
+
+    </main>
+
+  </section><!-- /screen-session -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN 4 — SUMMARY  (/summary)
+  ════════════════════════════════════════════════════════ -->
+  <section id="screen-summary" class="screen">
+
+    <header class="screen-header">
+      <div class="topbar-left">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <div class="topbar-titles">
+          <h1>FormCoach</h1>
+        </div>
+      </div>
+    </header>
+
+    <div class="screen-body summary-body">
+
+      <div class="summary-hero">
+        <div class="summary-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="32" height="32" aria-hidden="true">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+          </svg>
+        </div>
+        <h2 class="summary-headline">Session Complete</h2>
+        <p class="summary-exercise-label" id="summary-exercise-label"></p>
+      </div>
+
+      <div class="summary-metrics">
+        <div class="metric-card">
+          <span id="sum-total-reps" class="metric-value">0</span>
+          <span class="metric-label">Total Reps</span>
+        </div>
+        <div class="metric-card">
+          <span id="sum-reps" class="metric-value">0</span>
+          <span class="metric-label">Clean Reps</span>
+        </div>
+        <div class="metric-card">
+          <span id="sum-bad-reps" class="metric-value">0</span>
+          <span class="metric-label">Bad Reps</span>
+        </div>
+      </div>
+
+      <!-- Form breakdown — populated by renderSummary() -->
+      <div class="card form-breakdown-card" id="form-breakdown-card" style="display:none">
+        <h3 class="card-title">Form Breakdown</h3>
+        <div id="form-breakdown-list"></div>
+      </div>
+
+      <!-- Main issue — populated by renderSummary() -->
+      <div class="card main-issue-card" id="main-issue-card" style="display:none">
+        <h3 class="card-title">Main Issue</h3>
+        <div id="main-issue-content"></div>
+      </div>
+
+      <div class="card rep-log-card">
+        <h3 class="card-title">Rep Log</h3>
+        <div id="rep-log-wrap">
+          <p class="empty-state">No clean reps recorded</p>
+        </div>
+      </div>
+
+      <div class="card coach-note-card">
+        <h3 class="card-title">
+          Coach's Note
+          <svg class="card-title-icon" viewBox="0 0 24 24" fill="currentColor"
+               width="13" height="13" aria-hidden="true">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+          </svg>
+        </h3>
+        <p id="summary-coach-note" class="coaching-placeholder">
+          No coaching feedback received this session.
+        </p>
+      </div>
+
+      <div class="summary-actions">
+        <button id="train-again-btn" class="btn-secondary">Train Again</button>
+        <button id="new-exercise-btn" class="btn-primary">New Exercise</button>
+      </div>
+
+    </div><!-- /summary-body -->
+  </section><!-- /screen-summary -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       SCREEN 5 — REVIEW  (/review)
+  ════════════════════════════════════════════════════════ -->
+  <section id="screen-review" class="screen">
+
+    <header class="screen-header">
+      <div class="topbar-left">
+        <svg class="logo-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"
+                stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round"
+                fill="currentColor" fill-opacity="0.18"/>
+        </svg>
+        <div class="topbar-titles">
+          <h1>FormCoach</h1>
+          <p class="topbar-sub">Set Review</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button id="review-back-btn" class="back-link">&#8592; Dashboard</button>
+      </div>
+    </header>
+
+    <div class="screen-body review-body">
+
+      <div class="review-header-section">
+        <h2 class="review-headline">Set Review</h2>
+        <p class="review-exercise-name" id="review-exercise-name"></p>
+      </div>
+
+      <div class="review-video-wrap">
+        <video id="review-video" controls playsinline
+               aria-label="Recorded workout set"></video>
+      </div>
+
+      <div class="card review-analysis-card">
+        <h3 class="card-title">
+          AI Analysis
+          <svg class="card-title-icon" viewBox="0 0 24 24" fill="currentColor"
+               width="13" height="13" aria-hidden="true">
+            <path d="M12 2l2.4 7.4H22l-6.2 4.5 2.4 7.4L12 17l-6.2 4.3 2.4-7.4L2 9.4h7.6z"/>
+          </svg>
+        </h3>
+        <div id="review-analysis-content">
+          <div class="review-loading">
+            <div class="spinner"></div>
+            <p>Analyzing your set&hellip;</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="review-actions">
+        <button id="review-record-again-btn" class="btn-secondary">Record Another Set</button>
+        <button id="review-dashboard-btn" class="btn-primary">Back to Dashboard</button>
+      </div>
+
+    </div><!-- /review-body -->
+  </section><!-- /screen-review -->
+
+
+  <!-- ═══════════════════════════════════════════════════════
+       INLINE SCRIPTS
+       Settings panel + Pose pill + Router + Dashboard + Summary
+       (plain JS — runs before the ES module, no import/export)
+  ════════════════════════════════════════════════════════ -->
+  <script>
+    // Utility: escape HTML for inserting untrusted strings
+    function escHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+
+      // ── Settings panel ──────────────────────────────────────────
+      var settingsPanel   = document.getElementById('settings-panel');
+      var settingsOverlay = document.getElementById('settings-overlay');
+      var settingsClose   = document.getElementById('settings-close-btn');
+      var apiKeyInput     = document.getElementById('api-key-input');
+      var apiKeyToggle    = document.getElementById('api-key-toggle');
+      var apiKeySave      = document.getElementById('api-key-save-btn');
+
+      var savedKey = localStorage.getItem('formcoach_api_key');
+      if (savedKey) apiKeyInput.value = savedKey;
+
+      function openSettings()  {
+        settingsPanel.classList.add('open');
+        settingsOverlay.classList.add('open');
+      }
+      function closeSettings() {
+        settingsPanel.classList.remove('open');
+        settingsOverlay.classList.remove('open');
+      }
+      window.openSettings = openSettings; // expose for review error button
+
+      document.getElementById('settings-btn').addEventListener('click', openSettings);
+      document.getElementById('dash-settings-btn').addEventListener('click', openSettings);
+      settingsClose.addEventListener('click', closeSettings);
+      settingsOverlay.addEventListener('click', closeSettings);
+
+      apiKeyToggle.addEventListener('click', function () {
+        apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+      apiKeySave.addEventListener('click', function () {
+        var key = apiKeyInput.value.trim();
+        if (!key) return;
+        localStorage.setItem('formcoach_api_key', key);
+        window.ANTHROPIC_API_KEY = key;
+        var orig = apiKeySave.textContent;
+        apiKeySave.textContent = 'Saved!';
+        setTimeout(function () { apiKeySave.textContent = orig; }, 2000);
+      });
+
+      // ── Pose-detected pill ──────────────────────────────────────
+      var badge = document.getElementById('pose-badge');
+      var pill  = document.getElementById('pose-pill');
+      if (badge && pill) {
+        new MutationObserver(function () {
+          pill.dataset.visible = badge.dataset.state === 'found' ? 'true' : 'false';
+        }).observe(badge, { attributes: true, attributeFilter: ['data-state'] });
+      }
+
+      // ── Recording state ─────────────────────────────────────────
+      var isRecording       = false;
+      var mediaRecorder     = null;
+      var recordedChunks    = [];
+      var recordTimerInt    = null;
+      var recordStartTime   = null;
+      var navigateOnStop    = false;
+
+      function resetRecordBtn() {
+        var btn = document.getElementById('record-btn');
+        btn.classList.remove('recording');
+        document.getElementById('record-btn-label').textContent = 'Start Recording';
+        var timerEl = document.getElementById('record-timer');
+        timerEl.style.display = 'none';
+        timerEl.textContent = '0:00';
+        clearInterval(recordTimerInt);
+        recordTimerInt = null;
+      }
+
+      function startRecording() {
+        var videoEl = document.getElementById('webcam');
+        var stream  = videoEl.srcObject;
+        if (!stream) {
+          alert('Please enable the camera first.');
+          return;
+        }
+        recordedChunks = [];
+        navigateOnStop = false;
+
+        // Prefer MP4 if supported, fall back to WebM
+        var mimeType = MediaRecorder.isTypeSupported('video/mp4')
+          ? 'video/mp4'
+          : 'video/webm';
+        mediaRecorder = new MediaRecorder(stream, { mimeType: mimeType });
+
+        mediaRecorder.ondataavailable = function (e) {
+          if (e.data.size > 0) recordedChunks.push(e.data);
+        };
+
+        mediaRecorder.onstop = function () {
+          var blob = new Blob(recordedChunks, { type: mimeType });
+          window.recordedBlob       = blob;
+          window.reviewExerciseKey  = window.selectedMode === 'record'
+            ? (window._sessionExercise || '')
+            : '';
+          clearInterval(recordTimerInt);
+          isRecording = false;
+          resetRecordBtn();
+          if (navigateOnStop) {
+            window.navigate('/review');
+          }
+        };
+
+        mediaRecorder.start(100); // collect data every 100ms
+        isRecording     = true;
+        recordStartTime = Date.now();
+
+        var btn = document.getElementById('record-btn');
+        btn.classList.add('recording');
+        document.getElementById('record-btn-label').textContent = 'Stop Recording';
+        var timerEl = document.getElementById('record-timer');
+        timerEl.style.display = 'block';
+
+        recordTimerInt = setInterval(function () {
+          var elapsed = Math.floor((Date.now() - recordStartTime) / 1000);
+          var m = Math.floor(elapsed / 60);
+          var s = elapsed % 60;
+          timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+        }, 500);
+      }
+
+      function stopRecording(andNavigate) {
+        navigateOnStop = !!andNavigate;
+        if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+          mediaRecorder.stop();
+        } else {
+          isRecording = false;
+          resetRecordBtn();
+        }
+      }
+
+      document.getElementById('record-btn').addEventListener('click', function () {
+        if (!isRecording) {
+          startRecording();
+        } else {
+          stopRecording(true); // stop + navigate to review
+        }
+      });
+
+      // ── Router ──────────────────────────────────────────────────
+      var screens      = document.querySelectorAll('.screen');
+      var wasOnSession = false;
+
+      function applySessionMode(mode) {
+        var sessionEl  = document.getElementById('screen-session');
+        var modeBadge  = document.getElementById('mode-badge');
+        var badgeText  = modeBadge.querySelector('.mode-badge-text');
+        if (mode === 'record') {
+          sessionEl.classList.add('mode-record');
+          modeBadge.dataset.mode = 'record';
+          badgeText.textContent  = 'Record & Review';
+        } else {
+          sessionEl.classList.remove('mode-record');
+          modeBadge.dataset.mode = 'live';
+          badgeText.textContent  = 'Live Coaching';
+        }
+      }
+
+      function renderScreen(path) {
+        var p = path.replace(/\/$/, '') || '/';
+
+        // Leaving session: stop camera and any active recording
+        if (wasOnSession && p !== '/session') {
+          if (isRecording) {
+            stopRecording(false); // don't navigate from here
+          }
+          if (window.appStopCamera) window.appStopCamera();
+          wasOnSession = false;
+        }
+
+        screens.forEach(function (s) { s.classList.remove('active'); });
+
+        if (p === '/') {
+          document.getElementById('screen-landing').classList.add('active');
+        } else if (p === '/dashboard') {
+          document.getElementById('screen-dashboard').classList.add('active');
+          refreshDashboard();
+        } else if (p === '/session') {
+          document.getElementById('screen-session').classList.add('active');
+          applySessionMode(window.selectedMode || 'live');
+          wasOnSession = true;
+        } else if (p === '/summary') {
+          document.getElementById('screen-summary').classList.add('active');
+          renderSummary();
+        } else if (p === '/review') {
+          document.getElementById('screen-review').classList.add('active');
+          renderReview();
+        } else {
+          document.getElementById('screen-landing').classList.add('active');
+        }
+      }
+
+      window.navigate = function (path) {
+        history.pushState({}, '', path);
+        renderScreen(path);
+      };
+
+      window.addEventListener('popstate', function () {
+        renderScreen(window.location.pathname);
+      });
+
+      // ── Screen 1: Landing ───────────────────────────────────────
+      document.getElementById('landing-cta').addEventListener('click', function () {
+        window.navigate('/dashboard');
+      });
+
+      // ── Screen 2: Dashboard ─────────────────────────────────────
+      var selectedExercise = null;
+      var modePicker       = document.getElementById('mode-picker');
+
+      document.querySelectorAll('.dash-ex-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          document.querySelectorAll('.dash-ex-card').forEach(function (c) {
+            c.classList.remove('active');
+          });
+          card.classList.add('active');
+          selectedExercise = card.dataset.exercise;
+          modePicker.style.display = 'block';
+          // Reset mode button selection
+          document.getElementById('mode-live-btn').classList.remove('selected');
+          document.getElementById('mode-record-btn').classList.remove('selected');
+        });
+      });
+
+      function launchSession(mode) {
+        if (!selectedExercise) return;
+        window.selectedMode      = mode;
+        window._sessionExercise  = selectedExercise;
+        window.reviewExerciseKey = selectedExercise;
+        if (window.selectExercise) window.selectExercise(selectedExercise);
+        window.navigate('/session');
+        setTimeout(function () {
+          if (window.appHandleStartCamera) window.appHandleStartCamera();
+        }, 50);
+      }
+
+      document.getElementById('mode-live-btn').addEventListener('click', function () {
+        document.getElementById('mode-live-btn').classList.add('selected');
+        document.getElementById('mode-record-btn').classList.remove('selected');
+        launchSession('live');
+      });
+
+      document.getElementById('mode-record-btn').addEventListener('click', function () {
+        document.getElementById('mode-record-btn').classList.add('selected');
+        document.getElementById('mode-live-btn').classList.remove('selected');
+        launchSession('record');
+      });
+
+      document.getElementById('dash-back-btn').addEventListener('click', function () {
+        window.navigate('/');
+      });
+
+      function refreshDashboard() {
+        var sessions = JSON.parse(localStorage.getItem('formcoach_sessions') || '[]');
+        var best = {};
+        sessions.forEach(function (s) {
+          if (s.bestScore && (!best[s.exercise] || s.bestScore > best[s.exercise])) {
+            best[s.exercise] = s.bestScore;
+          }
+        });
+        ['tricep_pushdown', 'hammer_curls', 'tricep_dips', 'tricep_kickback'].forEach(function (key) {
+          var b = document.getElementById('dash-best-' + key);
+          if (!b) return;
+          var valEl = b.querySelector('.best-val');
+          if (valEl) valEl.textContent = best[key] != null ? best[key] : '--';
+        });
+
+        var recentEl = document.getElementById('recent-sessions-list');
+        var recent   = sessions.slice(-5).reverse();
+        if (recent.length === 0) {
+          recentEl.innerHTML = '<p class="empty-state">No sessions yet</p>';
+        } else {
+          recentEl.innerHTML = recent.map(function (s) {
+            var d       = new Date(s.date);
+            var dateStr = d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) +
+                          ' at ' + d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+            return '<div class="recent-row">' +
+                     '<div class="recent-info">' +
+                       '<span class="recent-name">'  + escHtml(s.exerciseLabel || s.exercise) + '</span>' +
+                       '<span class="recent-date">'  + escHtml(dateStr) + '</span>' +
+                     '</div>' +
+                     '<div class="recent-stats">' +
+                       '<span class="recent-stat"><strong>' + (s.cleanReps || 0) + '</strong> reps</span>' +
+                       '<span class="recent-stat"><strong>' + (s.bestScore  || '--') + '</strong> best</span>' +
+                     '</div>' +
+                   '</div>';
+          }).join('');
+        }
+
+        // Reset mode picker when returning to dashboard
+        modePicker.style.display = 'none';
+        document.querySelectorAll('.dash-ex-card').forEach(function (c) {
+          c.classList.remove('active');
+        });
+        document.getElementById('mode-live-btn').classList.remove('selected');
+        document.getElementById('mode-record-btn').classList.remove('selected');
+        selectedExercise = null;
+      }
+
+      // ── Screen 3: Session — End Session ────────────────────────
+      document.getElementById('end-session-btn').addEventListener('click', function () {
+        // Voice: end-of-session announcement (fires regardless of mode)
+        if (window.VoiceCoach) {
+          try {
+            var cleanN = 0;
+            if (window.getSessionData) { cleanN = window.getSessionData().cleanReps || 0; }
+            window.VoiceCoach.speak('Great session. ' + cleanN + ' clean reps today.', 'high');
+          } catch (e) {}
+        }
+        if (window.selectedMode === 'record') {
+          // In record mode just go back to dashboard
+          window.navigate('/dashboard');
+        } else {
+          var data = window.getSessionData ? window.getSessionData() : null;
+          window.__pendingSession = data;
+          window.navigate('/summary');
+        }
+      });
+
+      // ── Screen 4: Summary ───────────────────────────────────────
+      var ISSUE_SUGGESTIONS = {
+        'Elbow locked to torso': 'Try lighter weight and consciously press your elbows into your sides before each rep',
+        'Full extension':        'Slow down at the bottom and hold the lockout for 1 second before returning',
+        'Torso upright':         'The weight may be too heavy \u2014 reduce it and brace your core before each rep',
+        'Wrist neutral':         'Use a straight bar instead of rope, or consciously flatten your wrists at the bottom',
+        'Upper arm parallel to floor': 'Focus on keeping your upper arm completely horizontal throughout the rep',
+        'Elbow stays high':            'Keep your elbow pinned at hip height \u2014 imagine resting it on a shelf',
+        'Hinge forward':               'Bend forward at the hips at least 45\u00b0 before starting each rep',
+        'Reach 90\u00b0 at bottom':    'Lower all the way until your elbows reach 90\u00b0 \u2014 use the full range of motion',
+        'Shoulders depressed':         'Focus on pulling your shoulder blades down and back before each rep',
+        'Full lockout at top':         'Lock out your elbows completely at the top of each rep',
+        'Elbow stays at side':         'Keep your elbow pinned against your side throughout the entire movement',
+        'Full curl':                   'Curl all the way up until your forearm touches your bicep for full contraction',
+        'No torso sway':               'Reduce the weight and brace your core to eliminate the swinging motion',
+      };
+
+      function renderSummary() {
+        var data = window.__pendingSession;
+
+        var bdCard   = document.getElementById('form-breakdown-card');
+        var miCard   = document.getElementById('main-issue-card');
+
+        if (!data) {
+          document.getElementById('summary-exercise-label').textContent = '';
+          document.getElementById('sum-total-reps').textContent = '0';
+          document.getElementById('sum-reps').textContent       = '0';
+          document.getElementById('sum-bad-reps').textContent   = '0';
+          document.getElementById('rep-log-wrap').innerHTML =
+            '<p class="empty-state">No clean reps recorded</p>';
+          document.getElementById('summary-coach-note').textContent =
+            'No coaching feedback received this session.';
+          if (bdCard) bdCard.style.display = 'none';
+          if (miCard) miCard.style.display = 'none';
+          return;
+        }
+
+        document.getElementById('summary-exercise-label').textContent =
+          data.exerciseLabel || '';
+        document.getElementById('sum-total-reps').textContent = data.totalReps  || 0;
+        document.getElementById('sum-reps').textContent       = data.cleanReps  || 0;
+        document.getElementById('sum-bad-reps').textContent   = data.badReps    || 0;
+
+        // ── Form breakdown bars
+        var checkTotals = data.checkTotalCounts || {};
+        var checkFails  = data.checkFailCounts  || {};
+        var checkLabels = Object.keys(checkTotals);
+
+        if (bdCard) {
+          if (checkLabels.length > 0) {
+            bdCard.style.display = '';
+            var bdList = document.getElementById('form-breakdown-list');
+            if (bdList) {
+              bdList.innerHTML = checkLabels.map(function (label) {
+                var total  = checkTotals[label] || 0;
+                var fails  = checkFails[label]  || 0;
+                var passes = total - fails;
+                var pct    = total > 0 ? Math.round((passes / total) * 100) : 0;
+                return '<div class="breakdown-row">' +
+                  '<span class="breakdown-label">' + escHtml(label) + '</span>' +
+                  '<div class="breakdown-bar-wrap">' +
+                    '<div class="breakdown-bar" style="width:' + pct + '%"></div>' +
+                  '</div>' +
+                  '<span class="breakdown-fraction">' + passes + '/' + total + ' passed</span>' +
+                '</div>';
+              }).join('');
+            }
+          } else {
+            bdCard.style.display = 'none';
+          }
+        }
+
+        // ── Main issue
+        if (miCard) {
+          miCard.style.display = '';
+          var miContent = document.getElementById('main-issue-content');
+          var worst = data.mostCommonMistake || null;
+          if (miContent) {
+            if (!worst) {
+              miContent.innerHTML =
+                '<div class="main-issue-excellent">' +
+                  '<span class="main-issue-check">&#10003;</span>' +
+                  '<p>Excellent form this session!</p>' +
+                '</div>';
+            } else {
+              var tip = ISSUE_SUGGESTIONS[worst] ||
+                        'Focus on maintaining good form throughout each rep';
+              miContent.innerHTML =
+                '<div class="main-issue-body">' +
+                  '<p class="main-issue-name">' + escHtml(worst) + '</p>' +
+                  '<p class="main-issue-tip">' + escHtml(tip) + '</p>' +
+                '</div>';
+            }
+          }
+        }
+
+        // ── Rep log
+        var logWrap = document.getElementById('rep-log-wrap');
+        if (!data.repLog || data.repLog.length === 0) {
+          logWrap.innerHTML = '<p class="empty-state">No clean reps recorded</p>';
+        } else {
+          var rows = data.repLog.map(function (r) {
+            var t = new Date(r.timestamp).toLocaleTimeString(
+              undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }
+            );
+            return '<tr><td>' + r.repNum + '</td><td>' + r.score + '</td><td>' + t + '</td></tr>';
+          }).join('');
+          logWrap.innerHTML =
+            '<table class="rep-table">' +
+              '<thead><tr><th>Rep</th><th>Score</th><th>Time</th></tr></thead>' +
+              '<tbody>' + rows + '</tbody>' +
+            '</table>';
+        }
+
+        // ── Coach note
+        var noteEl = document.getElementById('summary-coach-note');
+        if (data.coachNote) {
+          noteEl.innerHTML =
+            data.coachNote
+              .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+              .replace(/\n/g, '<br>');
+          noteEl.className = '';
+        } else {
+          noteEl.textContent = 'No coaching feedback received this session.';
+          noteEl.className   = 'coaching-placeholder';
+        }
+
+        // ── Persist to localStorage (lightweight fields only)
+        var sessions = JSON.parse(localStorage.getItem('formcoach_sessions') || '[]');
+        sessions.push({
+          exercise:      data.exercise,
+          exerciseLabel: data.exerciseLabel,
+          date:          data.date,
+          cleanReps:     data.cleanReps,
+          bestScore:     data.bestScore,
+        });
+        if (sessions.length > 50) sessions = sessions.slice(-50);
+        localStorage.setItem('formcoach_sessions', JSON.stringify(sessions));
+      }
+
+      document.getElementById('train-again-btn').addEventListener('click', function () {
+        window.__pendingSession = null;
+        window.navigate('/dashboard');
+      });
+      document.getElementById('new-exercise-btn').addEventListener('click', function () {
+        window.__pendingSession = null;
+        window.navigate('/dashboard');
+      });
+
+      // ── Screen 5: Review ────────────────────────────────────────
+
+      function renderReview() {
+        var blob        = window.recordedBlob;
+        var exerciseKey = window.reviewExerciseKey || '';
+        var exName      = exerciseKey
+          ? exerciseKey.replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); })
+          : 'Exercise';
+
+        document.getElementById('review-exercise-name').textContent = exName;
+
+        if (!blob) {
+          document.getElementById('review-analysis-content').innerHTML =
+            '<p class="coaching-placeholder">No recording found. Please record a set first.</p>';
+          return;
+        }
+
+        // Attach blob to video element
+        var videoEl = document.getElementById('review-video');
+        if (videoEl._blobUrl) URL.revokeObjectURL(videoEl._blobUrl);
+        videoEl._blobUrl = URL.createObjectURL(blob);
+        videoEl.src      = videoEl._blobUrl;
+
+        // Show loading
+        document.getElementById('review-analysis-content').innerHTML =
+          '<div class="review-loading"><div class="spinner"></div><p>Analyzing your set&hellip;</p></div>';
+
+        // Wait for metadata, then run analysis
+        videoEl.onloadedmetadata = function () {
+          runReviewAnalysis(videoEl, exName);
+        };
+      }
+
+      async function extractFrames(videoEl, count) {
+        var frames   = [];
+        var canvas   = document.createElement('canvas');
+        canvas.width  = videoEl.videoWidth  || 640;
+        canvas.height = videoEl.videoHeight || 480;
+        var ctx      = canvas.getContext('2d');
+        var duration = videoEl.duration;
+
+        if (!isFinite(duration) || duration < 3) return null;
+
+        for (var i = 0; i < count; i++) {
+          await new Promise(function (resolve) {
+            videoEl.currentTime = (duration / count) * i;
+            videoEl.onseeked = resolve;
+          });
+          ctx.drawImage(videoEl, 0, 0);
+          frames.push(canvas.toDataURL('image/jpeg', 0.7).split(',')[1]);
+        }
+        videoEl.currentTime = 0; // reset for playback
+        return frames;
+      }
+
+      async function runReviewAnalysis(videoEl, exName) {
+        var contentEl = document.getElementById('review-analysis-content');
+
+        if (!window.ANTHROPIC_API_KEY) {
+          contentEl.innerHTML =
+            '<p class="coaching-placeholder">Please set your API key in settings to get AI analysis.</p>' +
+            '<button class="btn-secondary" style="margin-top:1rem" onclick="window.openSettings()">Open Settings</button>';
+          return;
+        }
+
+        try {
+          var frames = await extractFrames(videoEl, 8);
+
+          if (frames === null) {
+            contentEl.innerHTML =
+              '<p class="coaching-placeholder">Recording too short — please record at least one full set.</p>';
+            return;
+          }
+
+          // Build multi-image content blocks
+          var blocks = [];
+          frames.forEach(function (f) {
+            blocks.push({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: f } });
+          });
+          blocks.push({
+            type: 'text',
+            text: 'You are FormCoach, an expert personal trainer reviewing a recorded workout set.\n' +
+                  'The athlete is performing: ' + exName + '.\n' +
+                  'I\'m sending you 8 frames extracted at equal intervals from their recorded set.\n\n' +
+                  'Analyze their form across the full set and provide:\n\n' +
+                  '1. OVERALL SCORE: X/10 with one sentence summary\n\n' +
+                  '2. REP BREAKDOWN: For each frame (label as Frame 1 through 8), one specific observation ' +
+                  'about their form at that moment. Format as:\n' +
+                  'Frame 1 (0:00) — [observation]\n' +
+                  'Frame 2 (0:XX) — [observation]\n' +
+                  'etc.\n\n' +
+                  '3. TOP 3 FIXES: The 3 most important form corrections they should make, ordered by priority\n\n' +
+                  '4. WHAT\'S WORKING: 1-2 things they are doing well\n\n' +
+                  '5. COACH\'S CUE: One memorable coaching cue they should repeat to themselves during the exercise\n\n' +
+                  'Be specific, direct, and encouraging. Reference what you actually see in the frames.'
+          });
+
+          var response = await fetch('https://api.anthropic.com/v1/messages', {
+            method: 'POST',
+            headers: {
+              'Content-Type':                          'application/json',
+              'x-api-key':                             window.ANTHROPIC_API_KEY,
+              'anthropic-version':                     '2023-06-01',
+              'anthropic-dangerous-direct-browser-access': 'true',
+            },
+            body: JSON.stringify({
+              model:      'claude-sonnet-4-5',
+              max_tokens: 2000,
+              system:     'You are FormCoach, an expert personal trainer. Provide structured, specific, encouraging analysis.',
+              messages:   [{ role: 'user', content: blocks }],
+            }),
+          });
+
+          if (!response.ok) throw new Error('API error ' + response.status);
+
+          var data = await response.json();
+          var text = (data.content && data.content[0] && data.content[0].text) || 'No analysis received.';
+          renderReviewAnalysis(text, contentEl);
+
+        } catch (err) {
+          console.error('[review] Analysis failed:', err);
+          contentEl.innerHTML =
+            '<p class="coaching-placeholder">Analysis failed. Try recording again.</p>' +
+            '<button id="review-retry-btn" class="btn-secondary" style="margin-top:1rem">Retry Analysis</button>';
+          document.getElementById('review-retry-btn').addEventListener('click', function () {
+            contentEl.innerHTML =
+              '<div class="review-loading"><div class="spinner"></div><p>Analyzing your set&hellip;</p></div>';
+            runReviewAnalysis(videoEl, exName);
+          });
+        }
+      }
+
+      function renderReviewAnalysis(text, contentEl) {
+        function safe(s) {
+          return String(s)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/\n/g, '<br>');
+        }
+
+        // Extract OVERALL SCORE
+        var scoreMatch = text.match(/OVERALL SCORE[:\s]*([0-9]+(?:\.[0-9]+)?)\s*\/\s*10[^a-zA-Z]*([^\n]*)/i);
+        var scoreNum  = scoreMatch ? escHtml(scoreMatch[1]) : '?';
+        var scoreSumm = scoreMatch ? safe(scoreMatch[2].trim()) : '';
+
+        // Generic section extractor
+        function getSection(label) {
+          var re = new RegExp(label + '[:\\s]*([\\s\\S]*?)(?=\\n\\s*[0-9]+\\.\\s+[A-Z]|$)', 'i');
+          var m  = text.match(re);
+          return m ? m[1].trim() : '';
+        }
+
+        var breakdown = getSection('[0-9]+\\.\\s*REP BREAKDOWN');
+        var fixes     = getSection('[0-9]+\\.\\s*TOP 3 FIXES');
+        var working   = getSection('[0-9]+\\.\\s*WHAT\'S WORKING');
+        var cue       = getSection('[0-9]+\\.\\s*COACH\'S CUE');
+
+        var html = '';
+
+        // Overall score card
+        html += '<div class="review-score-card">' +
+          '<div class="review-score-number">' + scoreNum +
+            '<span class="review-score-denom">/10</span>' +
+          '</div>' +
+          (scoreSumm ? '<p class="review-score-summary">' + scoreSumm + '</p>' : '') +
+        '</div>';
+
+        // Rep breakdown
+        if (breakdown) {
+          html += '<div class="card review-section">' +
+            '<h4 class="review-section-title">Rep Breakdown</h4>' +
+            '<div class="review-breakdown">' + safe(breakdown) + '</div>' +
+          '</div>';
+        }
+
+        // Top 3 fixes — parse numbered items
+        if (fixes) {
+          var fixLines = fixes.split('\n')
+            .map(function (l) { return l.replace(/^\s*[0-9]+[.)]\s*/, '').trim(); })
+            .filter(function (l) { return l.length > 0; });
+          html += '<div class="card review-section">' +
+            '<h4 class="review-section-title">Top 3 Fixes</h4>' +
+            '<ol class="review-fixes">';
+          fixLines.forEach(function (line) {
+            html += '<li class="review-fix-item">' + safe(line) + '</li>';
+          });
+          html += '</ol></div>';
+        }
+
+        // What's working
+        if (working) {
+          html += '<div class="card review-section review-section--positive">' +
+            '<h4 class="review-section-title review-positive-title">What\'s Working</h4>' +
+            '<div class="review-working">' + safe(working) + '</div>' +
+          '</div>';
+        }
+
+        // Coach's cue
+        if (cue) {
+          html += '<div class="review-coaches-cue">' +
+            '<span class="review-cue-label">Coach\'s Cue</span>' +
+            '<p class="review-cue-text">' + safe(cue) + '</p>' +
+          '</div>';
+        }
+
+        // Fallback if parsing yielded nothing
+        if (!scoreMatch && !breakdown && !fixes) {
+          html = '<div class="review-raw">' + safe(text) + '</div>';
+        }
+
+        contentEl.innerHTML = html;
+      }
+
+      document.getElementById('review-back-btn').addEventListener('click', function () {
+        window.navigate('/dashboard');
+      });
+      document.getElementById('review-record-again-btn').addEventListener('click', function () {
+        window.navigate('/session');
+        setTimeout(function () {
+          if (window.appHandleStartCamera) window.appHandleStartCamera();
+        }, 50);
+      });
+      document.getElementById('review-dashboard-btn').addEventListener('click', function () {
+        window.navigate('/dashboard');
+      });
+
+      // ── Voice controls ──────────────────────────────────────────
+
+      // Read stored prefs to set initial UI state before the ES module loads
+      var _voicePrefs = {};
+      try { _voicePrefs = JSON.parse(localStorage.getItem('formcoach_voice_prefs') || '{}'); } catch (e) {}
+
+      // Sync mute button to stored enabled state (default: enabled)
+      var _muteBtnEl  = document.getElementById('voice-mute-btn');
+      var _iconOn     = document.getElementById('voice-icon-on');
+      var _iconOff    = document.getElementById('voice-icon-off');
+      function _applyMuteUI(enabled) {
+        if (!_muteBtnEl) return;
+        if (enabled !== false) {
+          _muteBtnEl.style.color = 'var(--purple)';
+          _muteBtnEl.setAttribute('aria-pressed', 'false');
+          if (_iconOn)  _iconOn.style.display  = '';
+          if (_iconOff) _iconOff.style.display = 'none';
+        } else {
+          _muteBtnEl.style.color = 'var(--text-muted)';
+          _muteBtnEl.setAttribute('aria-pressed', 'true');
+          if (_iconOn)  _iconOn.style.display  = 'none';
+          if (_iconOff) _iconOff.style.display = '';
+        }
+      }
+      _applyMuteUI(_voicePrefs.enabled !== false);
+
+      // Sync speed buttons to stored rate
+      var _savedRate = _voicePrefs.rate || 1.0;
+      document.querySelectorAll('.voice-speed-btn').forEach(function (btn) {
+        btn.classList.toggle('active', parseFloat(btn.dataset.rate) === _savedRate);
+      });
+
+      // Populate voice dropdown (voices may load asynchronously)
+      function populateVoiceSelect() {
+        var sel = document.getElementById('voice-select');
+        if (!sel || !window.speechSynthesis) return;
+        var voices = window.speechSynthesis.getVoices()
+          .filter(function (v) { return v.lang && v.lang.startsWith('en'); })
+          .slice(0, 5);
+        if (voices.length === 0) { sel.style.display = 'none'; return; }
+        sel.style.display = '';
+        sel.innerHTML = voices.map(function (v) {
+          return '<option value="' + v.name.replace(/"/g, '&quot;') + '">' +
+                 v.name.replace(/&/g, '&amp;').replace(/</g, '&lt;') + '</option>';
+        }).join('');
+        var vc = window.VoiceCoach;
+        if (vc && vc.voice) sel.value = vc.voice.name;
+        else if (_voicePrefs.selectedVoice) sel.value = _voicePrefs.selectedVoice;
+      }
+      try {
+        populateVoiceSelect();
+        window.speechSynthesis.addEventListener('voiceschanged', populateVoiceSelect);
+        setTimeout(populateVoiceSelect, 250); // retry after module initializes
+      } catch (e) {}
+
+      // Mute toggle
+      if (_muteBtnEl) {
+        _muteBtnEl.addEventListener('click', function () {
+          var vc = window.VoiceCoach;
+          if (!vc) return;
+          vc.enabled = !vc.enabled;
+          if (!vc.enabled) vc.stop();
+          vc.savePrefs();
+          _applyMuteUI(vc.enabled);
+        });
+      }
+
+      // Speed buttons
+      document.querySelectorAll('.voice-speed-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var vc = window.VoiceCoach;
+          if (!vc) return;
+          document.querySelectorAll('.voice-speed-btn').forEach(function (b) {
+            b.classList.remove('active');
+          });
+          btn.classList.add('active');
+          vc.rate = parseFloat(btn.dataset.rate);
+          vc.savePrefs();
+        });
+      });
+
+      // Voice selector
+      var _voiceSelEl = document.getElementById('voice-select');
+      if (_voiceSelEl) {
+        _voiceSelEl.addEventListener('change', function () {
+          var vc = window.VoiceCoach;
+          if (!vc) return;
+          var found = window.speechSynthesis.getVoices()
+            .find(function (v) { return v.name === _voiceSelEl.value; });
+          if (found) { vc.voice = found; vc.savePrefs(); }
+        });
+      }
+
+      // iOS SpeechSynthesis unlock: speak a silent utterance on the first tap
+      var _iosUnlocked    = false;
+      var _sessionScreenEl = document.getElementById('screen-session');
+      if (_sessionScreenEl) {
+        _sessionScreenEl.addEventListener('click', function () {
+          if (_iosUnlocked) return;
+          _iosUnlocked = true;
+          try {
+            var _u = new SpeechSynthesisUtterance('');
+            _u.volume = 0;
+            window.speechSynthesis.speak(_u);
+          } catch (e) {}
+        });
+      }
+
+      // ── Initial render based on URL path ───────────────────────
+      renderScreen(window.location.pathname);
+
+    }); // end DOMContentLoaded
+  </script>
+
+  <!-- MediaPipe globals — must load before the ES module -->
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose/pose.js"
+          crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/drawing_utils/drawing_utils.js"
+          crossorigin="anonymous"></script>
+  <script src="app.js" type="module"></script>
+
+</body>
+</html>
